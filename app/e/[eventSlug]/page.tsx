@@ -1,0 +1,6 @@
+import { redirect } from "next/navigation";
+
+export default function EventPage() {
+  redirect("/");
+  return null;
+}
