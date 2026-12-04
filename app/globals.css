@@ -268,16 +268,12 @@ button { font: inherit; }
 .login-panel { display: grid; place-items: center; padding: 48px; }
 .login-panel-inner { width: 100%; max-width: 390px; }
 .login-panel-inner h2 { margin: 4px 0 24px; font-family: var(--font-display); font-size: 42px; text-transform: uppercase; }
-.google-button { width: 100%; height: 52px; border: 1px solid var(--line); border-radius: 999px; background: white; font-size: 13px; font-weight: 900; }
-.form-divider { height: 48px; display: grid; place-items: center; color: var(--muted); font-size: 11px; }
-.form-divider::before { content: ""; width: 100%; height: 1px; background: var(--line); grid-area: 1/1; }
-.form-divider span { position: relative; z-index: 1; background: white; padding: 0 10px; grid-area: 1/1; }
-.login-form { display: grid; gap: 8px; }
-.login-form label { margin-top: 6px; font-size: 11px; font-weight: 900; }
-.login-form input { height: 52px; border: 1px solid #aaa; border-radius: 10px; padding: 0 14px; font-size: 16px; }
-.login-form .primary-action { height: 52px; border: 0; border-radius: 999px; background: var(--dark-red); color: white; margin-top: 12px; font-size: 13px; font-weight: 900; }
+.google-button { width: 100%; height: 52px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 1px solid #dadce0; border-radius: 10px; background: #fff; color: #3c4043; font-size: 14px; font-weight: 600; transition: background .15s ease, box-shadow .15s ease; }
+.google-button:hover:not(:disabled) { background: #f8faff; box-shadow: 0 1px 3px rgba(60,64,67,.2); }
+.google-button:focus-visible { outline: 3px solid rgba(28,68,142,.28); outline-offset: 2px; }
+.google-button:disabled { cursor: wait; opacity: .65; }
+.google-brand-icon { flex: 0 0 auto; color: #4285f4; }
 .form-error { color: #a42323; font-size: 12px; }
-.mode-switch { width: 100%; height: 44px; border: 0; background: transparent; color: var(--muted); font-size: 12px; }
 
 @media (max-width: 760px) {
   .login-screen { display: block; }
