@@ -13,6 +13,13 @@ export const instant = false;
 
 type JsonRecord = Record<string, unknown>;
 const roundDurations = Array.from({ length: 61 }, (_, minute) => minute);
+const roundTypes = [
+  ["binary", "Scripture or Not"],
+  ["choice", "Multiple choice"],
+  ["blank", "Missing Word"],
+  ["clues", "Who Am I? · clues"],
+  ["manual", "Five in Five · manual"],
+] as const;
 
 function record(value: unknown): JsonRecord {
   return value && typeof value === "object" && !Array.isArray(value) ? value as JsonRecord : {};
@@ -195,7 +202,28 @@ export default async function HostRoundPage({
                   : "This limit will apply when you reopen the round."}
             </small>
           </label>
-          <div className="host-readonly-field"><span>Question type</span><strong>{typeLabel}</strong></div>
+          {round.status === "draft" && questionRows.length === 0 ? (
+            <label>
+              Round type
+              <select name="type" defaultValue={round.type}>
+                {roundTypes.map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+              </select>
+              <small>Changing the type resets this round&apos;s scoring configuration.</small>
+            </label>
+          ) : (
+            <>
+              <input type="hidden" name="type" value={round.type} />
+              <div className="host-readonly-field">
+                <span>Round type</span>
+                <strong>{typeLabel}</strong>
+                <small>
+                  {round.status !== "draft"
+                    ? "Round type can only be changed while this round is in Draft."
+                    : "Delete all questions before changing the round type; each type has a different answer format."}
+                </small>
+              </div>
+            </>
+          )}
           <div className="host-readonly-field"><span>Points configuration</span><code>{JSON.stringify(round.pointsConfig)}</code></div>
           <button className="host-button primary" type="submit"><Check size={17} /> Save details</button>
         </form>

@@ -80,6 +80,12 @@ function slugify(value: string) {
     .replace(/^-|-$/g, "");
 }
 
+function defaultPointsConfig(type: RoundType) {
+  if (type === "clues") return { clues: [15, 10, 5] };
+  if (type === "manual") return { max: 25, step: 5 };
+  return { correct: 10 };
+}
+
 async function getEventSlugForRound(roundId: string) {
   const [row] = await db
     .select({ slug: events.slug })
@@ -233,11 +239,6 @@ export async function createRound(formData: FormData) {
     .orderBy(desc(rounds.position))
     .limit(1);
 
-  const pointsConfig =
-    type.data === "clues" ? { clues: [15, 10, 5] } :
-    type.data === "manual" ? { max: 25, step: 5 } :
-    { correct: 10 };
-
   const [created] = await db
     .insert(rounds)
     .values({
@@ -246,7 +247,7 @@ export async function createRound(formData: FormData) {
       title: title.data,
       intro: intro || null,
       type: type.data,
-      pointsConfig,
+      pointsConfig: defaultPointsConfig(type.data),
       durationSeconds: durationMinutes.data === 0 ? null : durationMinutes.data * 60,
     })
     .returning({ id: rounds.id });
@@ -281,19 +282,47 @@ export async function updateRoundDetails(formData: FormData) {
   const title = titleSchema.safeParse(formText(formData, "title"));
   const intro = formText(formData, "intro");
   const durationMinutes = durationMinutesSchema.safeParse(formText(formData, "durationMinutes"));
+  const type = roundTypeSchema.safeParse(formText(formData, "type"));
   if (!z.string().uuid().safeParse(roundId).success || !title.success || intro.length > 500) {
     redirect("/host?error=invalid-round");
   }
   if (!durationMinutes.success) redirect(`/host/r/${roundId}?error=invalid-duration`);
+  if (!type.success) redirect(`/host/r/${roundId}?error=invalid-round-type`);
 
   const eventSlug = await getEventSlugForRound(roundId);
   if (!eventSlug) redirect("/host?error=round-missing");
 
-  const updates = {
+  const [round] = await db
+    .select({ type: rounds.type, status: rounds.status })
+    .from(rounds)
+    .where(eq(rounds.id, roundId))
+    .limit(1);
+  if (!round) redirect("/host?error=round-missing");
+
+  const typeChanged = round.type !== type.data;
+  const updates: {
+    title: string;
+    intro: string | null;
+    durationSeconds: number | null;
+    type?: RoundType;
+    pointsConfig?: ReturnType<typeof defaultPointsConfig>;
+  } = {
     title: title.data,
     intro: intro || null,
     durationSeconds: durationMinutes.data === 0 ? null : durationMinutes.data * 60,
   };
+  if (typeChanged) {
+    if (round.status !== "draft") redirect(`/host/r/${roundId}?error=round-type-locked`);
+    const [question] = await db
+      .select({ id: questions.id })
+      .from(questions)
+      .where(eq(questions.roundId, roundId))
+      .limit(1);
+    if (question) redirect(`/host/r/${roundId}?error=round-has-questions`);
+    updates.type = type.data;
+    updates.pointsConfig = defaultPointsConfig(type.data);
+  }
+
   await db.update(rounds).set(updates).where(eq(rounds.id, roundId));
   redirect(`/host/r/${roundId}?saved=details`);
 }
