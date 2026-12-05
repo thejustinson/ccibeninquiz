@@ -17,6 +17,12 @@ function stringList(value: unknown) {
   return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
+export function getBlankPromptAnswers(answerValue: unknown) {
+  const blanks = record(answerValue).blanks;
+  if (!Array.isArray(blanks)) return [];
+  return blanks.map((value) => stringList(value).find((answer) => answer.trim()) ?? "");
+}
+
 export function formatPlayerAnswer(type: string, responseValue: unknown, dataValue: unknown) {
   const response = record(responseValue);
   if (type === "binary") {

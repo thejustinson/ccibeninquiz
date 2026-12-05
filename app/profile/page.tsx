@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { Suspense } from "react";
+import { Fragment, Suspense } from "react";
 import { connection } from "next/server";
 import { and, desc, eq, ne } from "drizzle-orm";
 import { ArrowRight, Check, Home, LineChart, Play, ShieldCheck, Trophy, UserRound } from "lucide-react";
@@ -10,7 +10,7 @@ import { db } from "@/src/db";
 import { eventBonusPoints, events, manualScores, profiles, questions, quizzes, rounds, submissions } from "@/src/db/schema";
 import { RouteLoading } from "@/src/components/route-loading";
 import { SignOutButton } from "./sign-out-button";
-import { formatCorrectAnswer, formatPlayerAnswer } from "@/src/lib/player-history";
+import { formatCorrectAnswer, formatPlayerAnswer, getBlankPromptAnswers } from "@/src/lib/player-history";
 
 export const instant = false;
 
@@ -26,6 +26,8 @@ type RoundHistory = {
     questionId: string;
     position: number;
     prompt: string;
+    type: string;
+    blankAnswers: string[] | null;
     answer: string;
     correctAnswer: string | null;
     note: string | null;
@@ -141,6 +143,8 @@ async function ProfileContent() {
       questionId: row.questionId,
       position: row.questionPosition,
       prompt: row.prompt,
+      type: row.roundType,
+      blankAnswers: row.roundType === "blank" && row.roundStatus === "closed" ? getBlankPromptAnswers(row.answer) : null,
       answer: formatPlayerAnswer(row.roundType, row.response, row.data),
       correctAnswer: row.roundStatus === "closed" ? formatCorrectAnswer(row.roundType, row.answer, row.data) : null,
       note: row.roundStatus === "closed" ? row.note : null,
@@ -156,6 +160,8 @@ async function ProfileContent() {
       questionId: row.questionId,
       position: row.questionPosition,
       prompt: row.prompt,
+      type: "manual",
+      blankAnswers: null,
       answer: "Scored by the host",
       correctAnswer: null,
       note: null,
@@ -228,7 +234,24 @@ async function ProfileContent() {
                       <article className="profile-answer-item" key={entry.questionId}>
                         <div className="profile-answer-title">
                           <span>Q{entry.position + 1}</span>
-                          <strong>{entry.prompt}</strong>
+                          <strong>
+                            {entry.type === "blank" ? (
+                              entry.prompt.split(/(\{\{\d+\}\})/g).map((part, partIndex) => {
+                                const marker = /^\{\{(\d+)\}\}$/.exec(part);
+                                if (!marker) return <Fragment key={partIndex}>{part}</Fragment>;
+                                const filledAnswer = entry.blankAnswers?.[Number(marker[1]) - 1];
+                                return (
+                                  <span
+                                    className={filledAnswer ? "profile-blank-answer" : "profile-blank-placeholder"}
+                                    aria-label={filledAnswer ? undefined : "Missing word"}
+                                    key={partIndex}
+                                  >
+                                    {filledAnswer || "________"}
+                                  </span>
+                                );
+                              })
+                            ) : entry.prompt}
+                          </strong>
                           <b className={entry.isCorrect === null ? "" : entry.isCorrect ? "correct" : "incorrect"}>
                             {entry.points} pts{entry.isCorrect !== null ? entry.isCorrect ? " · Correct" : " · Incorrect" : ""}
                           </b>

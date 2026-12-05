@@ -237,6 +237,8 @@ button { font: inherit; }
 .profile-answer-title { display: grid; grid-template-columns: 30px minmax(0, 1fr) auto; align-items: start; gap: 8px; }
 .profile-answer-title > span { color: var(--muted); font-size: 10px; font-weight: 800; }
 .profile-answer-title strong { font-size: 11px; line-height: 1.5; }
+.profile-blank-answer { border-radius: 4px; background: #e8f6ed; color: #287c49; padding: 0 3px; }
+.profile-blank-placeholder { color: #77726f; letter-spacing: .06em; white-space: nowrap; }
 .profile-answer-title b { color: var(--primary); font-size: 9px; white-space: nowrap; }
 .profile-answer-title b.correct { color: #287c49; }
 .profile-answer-title b.incorrect { color: #a12a2a; }

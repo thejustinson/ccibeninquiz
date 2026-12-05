@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { blankAnswersAreCorrect, getCluePoints, normalizeAnswer } from "./quiz-scoring";
-import { formatCorrectAnswer, formatPlayerAnswer } from "./player-history";
+import { formatCorrectAnswer, formatPlayerAnswer, getBlankPromptAnswers } from "./player-history";
 import { canSubmitBeforeDeadline, getRemainingSeconds } from "./round-timing";
 
 describe("quiz scoring", () => {
@@ -45,5 +45,10 @@ describe("player answer history", () => {
   it("formats correct answers for review", () => {
     assert.equal(formatCorrectAnswer("binary", { value: "not_scripture" }, {}), "Not scripture");
     assert.equal(formatCorrectAnswer("clues", { accepted: ["Moses", "Moshe"] }, {}), "Moses / Moshe");
+  });
+
+  it("uses the first accepted answer for each filled blank", () => {
+    assert.deepEqual(getBlankPromptAnswers({ blanks: [["ceasing", "stopping"], ["praying"]] }), ["ceasing", "praying"]);
+    assert.deepEqual(getBlankPromptAnswers({}), []);
   });
 });
