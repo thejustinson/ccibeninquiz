@@ -2,7 +2,7 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { asc, eq } from "drizzle-orm";
-import { ArrowLeft, ArrowUpRight, Check, Layers3, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUpRight, Check, Layers3, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { db } from "@/src/db";
 import { events, questions, quizzes, rounds, submissions } from "@/src/db/schema";
 import { requireHost } from "@/src/lib/host-access";
@@ -77,6 +77,7 @@ export default async function HostEventPage({
           <span className={`host-status event-${event.status}`}>{event.status}</span>
         </div>
         <div className="host-heading-actions">
+          <Link className="host-button secondary" href={`/host/e/${event.slug}/players`}><Users size={15} /> Players & points</Link>
           <Link className="host-button secondary" href={`/host/e/${event.slug}?edit=1`}><Pencil size={15} /> Edit event</Link>
           <form action={changeEventStatus}>
             <input type="hidden" name="eventId" value={event.id} />

@@ -9,6 +9,8 @@ const errorMessages: Record<string, string> = {
   "event-slug-taken": "That event URL slug is already used by another event.",
   "invalid-quiz": "Enter a valid quiz title.",
   "event-missing": "That event could not be found.",
+  "invalid-event-points": "Enter a player, a bonus from 1 to 1,000 points, and a reason of 3 to 160 characters.",
+  "player-missing": "That player profile could not be found.",
   "invalid-round": "Check the round details and try again.",
   "invalid-round-type": "Choose a valid round type.",
   "round-type-locked": "Round type can only be changed while the round is in Draft.",
@@ -39,6 +41,7 @@ const savedMessages: Record<string, string> = {
   "event-deleted": "Event and its contents deleted.",
   "quiz-deleted": "Quiz and its rounds deleted.",
   "round-deleted": "Round and its questions deleted.",
+  "points-added": "Event bonus points added.",
 };
 
 export function HostFeedback({ error, saved }: { error?: string; saved?: string }) {

@@ -51,3 +51,5 @@ New rounds default to a shared five-minute timer. The host can choose no timer o
 The event leaderboard refreshes every five seconds while its tab is visible and refreshes immediately when the tab becomes visible again.
 
 Events, quizzes, and rounds can be deleted from their respective lists. Deletion cascades to nested content and any related submissions or scores; the console requires confirmation before proceeding. Questions can be deleted while their round is in Draft and they have no submissions.
+
+The player profile shows round-by-round points and submitted answers. Correct answers and notes appear after a round closes. Hosts can open **Players & points** from an event console to browse all registered profiles and append event bonus points with a reason; these awards appear in the player's profile and event leaderboard. Apply the additive event bonus points migration with `npm run db:migrate` before deploying this feature.

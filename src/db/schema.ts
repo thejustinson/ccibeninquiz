@@ -95,3 +95,12 @@ export const manualScores = pgTable("manual_scores", {
   uniqueIndex("manual_scores_question_profile_idx").on(table.questionId, table.profileId),
 ]);
 
+export const eventBonusPoints = pgTable("event_bonus_points", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  eventId: uuid("event_id").notNull().references(() => events.id, { onDelete: "cascade" }),
+  profileId: uuid("profile_id").notNull().references(() => profiles.id, { onDelete: "cascade" }),
+  points: integer("points").notNull(),
+  reason: text("reason").notNull(),
+  awardedAt: timestamp("awarded_at", { withTimezone: true }).notNull().defaultNow(),
+});
+

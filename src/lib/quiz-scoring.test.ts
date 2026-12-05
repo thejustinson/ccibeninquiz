@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { blankAnswersAreCorrect, getCluePoints, normalizeAnswer } from "./quiz-scoring";
+import { formatCorrectAnswer, formatPlayerAnswer } from "./player-history";
 import { canSubmitBeforeDeadline, getRemainingSeconds } from "./round-timing";
 
 describe("quiz scoring", () => {
@@ -29,5 +30,20 @@ describe("round timing", () => {
     assert.equal(getRemainingSeconds(deadline, 100_000), 0);
     assert.equal(canSubmitBeforeDeadline(deadline, 109_999), true);
     assert.equal(canSubmitBeforeDeadline(deadline, 110_001), false);
+  });
+});
+
+describe("player answer history", () => {
+  it("formats submitted choice and blank answers", () => {
+    assert.equal(
+      formatPlayerAnswer("choice", { optionId: "b" }, { options: [{ id: "a", text: "First" }, { id: "b", text: "Second" }] }),
+      "Second",
+    );
+    assert.equal(formatPlayerAnswer("blank", { blanks: ["beginning", "earth"] }, { blanks: 2 }), "beginning · earth");
+  });
+
+  it("formats correct answers for review", () => {
+    assert.equal(formatCorrectAnswer("binary", { value: "not_scripture" }, {}), "Not scripture");
+    assert.equal(formatCorrectAnswer("clues", { accepted: ["Moses", "Moshe"] }, {}), "Moses / Moshe");
   });
 });

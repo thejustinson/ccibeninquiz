@@ -4,7 +4,7 @@ import { desc, eq, inArray, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/src/db";
-import { events, questions, quizzes, rounds, submissions } from "@/src/db/schema";
+import { eventBonusPoints, events, profiles, questions, quizzes, rounds, submissions } from "@/src/db/schema";
 import { requireHost } from "@/src/lib/host-access";
 
 const eventSchema = z.object({
@@ -13,6 +13,7 @@ const eventSchema = z.object({
 });
 
 const titleSchema = z.string().trim().min(2).max(120);
+const eventSlugSchema = z.string().trim().min(3).max(80).regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/);
 const roundTypeSchema = z.enum(["binary", "choice", "blank", "clues", "manual"]);
 const durationMinutesSchema = z.coerce.number().int().min(0).max(60);
 type RoundType = z.infer<typeof roundTypeSchema>;
@@ -113,6 +114,39 @@ export async function createEvent(formData: FormData) {
 
   if (!event) redirect("/host?error=slug-taken");
   redirect(`/host/e/${event.slug}`);
+}
+
+export async function awardEventPoints(formData: FormData) {
+  await requireHost();
+  const eventSlug = eventSlugSchema.safeParse(formText(formData, "eventSlug"));
+  const profileId = formText(formData, "profileId");
+  const points = z.coerce.number().int().min(1).max(1000).safeParse(formText(formData, "points"));
+  const reason = formText(formData, "reason");
+  const search = formText(formData, "search").slice(0, 100);
+  const page = z.coerce.number().int().min(1).safeParse(formText(formData, "page"));
+  if (!eventSlug.success || !z.string().uuid().safeParse(profileId).success || !points.success || reason.length < 3 || reason.length > 160) {
+    redirect("/host?error=invalid-event-points");
+  }
+
+  const [event, profile] = await Promise.all([
+    db.select({ id: events.id }).from(events).where(eq(events.slug, eventSlug.data)).limit(1),
+    db.select({ id: profiles.id }).from(profiles).where(eq(profiles.id, profileId)).limit(1),
+  ]);
+  if (!event[0]) redirect("/host?error=event-missing");
+  if (!profile[0]) redirect(`/host/e/${eventSlug.data}/players?error=player-missing`);
+
+  await db.insert(eventBonusPoints).values({
+    eventId: event[0].id,
+    profileId: profile[0].id,
+    points: points.data,
+    reason,
+  });
+
+  const query = new URLSearchParams();
+  if (search) query.set("search", search);
+  if (page.success && page.data > 1) query.set("page", String(page.data));
+  query.set("saved", "points-added");
+  redirect(`/host/e/${eventSlug.data}/players?${query.toString()}`);
 }
 
 export async function updateEventDetails(formData: FormData) {

@@ -5,7 +5,7 @@ import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Home, LineChart, Play, ShieldCheck, Trophy, UserRound, Users } from "lucide-react";
 import { db } from "@/src/db";
-import { events, manualScores, profiles, questions, quizzes, rounds, submissions } from "@/src/db/schema";
+import { eventBonusPoints, events, manualScores, profiles, questions, quizzes, rounds, submissions } from "@/src/db/schema";
 import { auth } from "@/src/lib/auth";
 import { isHostUser } from "@/src/lib/host-access";
 import { RouteLoading } from "@/src/components/route-loading";
@@ -41,7 +41,7 @@ async function LeaderboardContent({
   if (!profile) redirect("/onboarding");
   if (!event) notFound();
 
-  const [submissionRows, manualRows, openRounds] = await Promise.all([
+  const [submissionRows, manualRows, bonusRows, openRounds] = await Promise.all([
     db
       .select({
         profileId: submissions.profileId,
@@ -69,6 +69,16 @@ async function LeaderboardContent({
       .innerJoin(quizzes, eq(rounds.quizId, quizzes.id))
       .where(and(eq(quizzes.eventId, event.id), ne(rounds.status, "draft"))),
     db
+      .select({
+        profileId: eventBonusPoints.profileId,
+        name: profiles.displayName,
+        points: eventBonusPoints.points,
+        submittedAt: eventBonusPoints.awardedAt,
+      })
+      .from(eventBonusPoints)
+      .innerJoin(profiles, eq(eventBonusPoints.profileId, profiles.id))
+      .where(eq(eventBonusPoints.eventId, event.id)),
+    db
       .select({ id: rounds.id })
       .from(rounds)
       .innerJoin(quizzes, eq(rounds.quizId, quizzes.id))
@@ -78,7 +88,7 @@ async function LeaderboardContent({
   ]);
 
   const totals = new Map<string, { name: string; points: number; lastAt: Date }>();
-  for (const row of [...submissionRows, ...manualRows]) {
+  for (const row of [...submissionRows, ...manualRows, ...bonusRows]) {
     const current = totals.get(row.profileId);
     const at = row.submittedAt ?? new Date(0);
     totals.set(row.profileId, {
