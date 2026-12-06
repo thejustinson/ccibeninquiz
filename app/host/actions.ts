@@ -1,6 +1,7 @@
 "use server";
 
-import { desc, eq, inArray, sql } from "drizzle-orm";
+import { randomUUID } from "node:crypto";
+import { asc, desc, eq, inArray, sql } from "drizzle-orm";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { db } from "@/src/db";
@@ -287,6 +288,58 @@ export async function createRound(formData: FormData) {
     .returning({ id: rounds.id });
 
   redirect(`/host/r/${created.id}`);
+}
+
+export async function replayRound(formData: FormData) {
+  await requireHost();
+  const roundId = formText(formData, "roundId");
+  if (!z.string().uuid().safeParse(roundId).success) redirect("/host?error=invalid-round");
+
+  const [source] = await db.select().from(rounds).where(eq(rounds.id, roundId)).limit(1);
+  if (!source) redirect("/host?error=round-missing");
+
+  const sourceQuestions = await db
+    .select({
+      position: questions.position,
+      prompt: questions.prompt,
+      data: questions.data,
+      answer: questions.answer,
+      note: questions.note,
+    })
+    .from(questions)
+    .where(eq(questions.roundId, source.id))
+    .orderBy(asc(questions.position));
+  if (sourceQuestions.length === 0) redirect(`/host/r/${source.id}?error=round-empty`);
+
+  const [lastRound] = await db
+    .select({ position: rounds.position })
+    .from(rounds)
+    .where(eq(rounds.quizId, source.quizId))
+    .orderBy(desc(rounds.position))
+    .limit(1);
+  const replayId = randomUUID();
+
+  await db.batch([
+    db.insert(rounds).values({
+      id: replayId,
+      quizId: source.quizId,
+      position: (lastRound?.position ?? -1) + 1,
+      type: source.type,
+      title: source.title,
+      intro: source.intro,
+      status: "draft",
+      pointsConfig: source.pointsConfig,
+      durationSeconds: null,
+      openedAt: null,
+      closedAt: null,
+    }),
+    db.insert(questions).values(sourceQuestions.map((question) => ({
+      ...question,
+      roundId: replayId,
+    }))),
+  ]);
+
+  redirect(`/host/r/${replayId}?saved=round-replayed`);
 }
 
 export async function deleteRound(formData: FormData) {

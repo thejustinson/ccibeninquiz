@@ -2,11 +2,11 @@ import Link from "next/link";
 import { connection } from "next/server";
 import { notFound } from "next/navigation";
 import { asc, eq, inArray } from "drizzle-orm";
-import { ArrowLeft, ArrowUp, ArrowDown, Check, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUp, ArrowDown, Check, Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { db } from "@/src/db";
 import { events, questions, quizzes, rounds, submissions } from "@/src/db/schema";
 import { requireHost } from "@/src/lib/host-access";
-import { addQuestion, deleteQuestion, moveQuestion, updateQuestion, updateRoundDetails } from "../../actions";
+import { addQuestion, deleteQuestion, moveQuestion, replayRound, updateQuestion, updateRoundDetails } from "../../actions";
 import { ConfirmDeleteButton, HostFeedback } from "../../components";
 
 export const instant = false;
@@ -177,6 +177,14 @@ export default async function HostRoundPage({
           <div><h1>{round.title}</h1><p>{typeLabel}</p></div>
           <span className={`host-status round-${round.status}`}>{round.status}</span>
         </div>
+        {questionRows.length > 0 && (
+          <div className="host-heading-actions">
+            <form action={replayRound}>
+              <input type="hidden" name="roundId" value={round.id} />
+              <button className="host-button secondary" type="submit"><Copy size={15} /> Replay round</button>
+            </form>
+          </div>
+        )}
       </header>
 
       <HostFeedback error={query.error} saved={query.saved} />

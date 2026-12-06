@@ -131,7 +131,10 @@ export function ClueRound({
                         autoComplete="off"
                         maxLength={500}
                         value={answers[question.id] ?? ""}
-                        onChange={(event) => setAnswers((current) => ({ ...current, [question.id]: event.currentTarget.value }))}
+                        onChange={(event) => {
+                          const value = event.currentTarget.value;
+                          setAnswers((current) => ({ ...current, [question.id]: value }));
+                        }}
                       />
                     </label>
                     <div className="clue-actions">

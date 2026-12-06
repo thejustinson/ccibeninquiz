@@ -20,6 +20,7 @@ const errorMessages: Record<string, string> = {
   "invalid-status": "That status change could not be applied.",
   "invalid-transition": "That round status change is not allowed.",
   "round-needs-question": "Add at least one question before opening this round.",
+  "round-empty": "Add at least one question before replaying this round.",
   "round-has-submissions": "A round with submissions cannot be moved back to Draft.",
   "round-missing": "That round could not be found.",
   "invalid-question": "Check the question text and try again.",
@@ -41,6 +42,7 @@ const savedMessages: Record<string, string> = {
   "event-deleted": "Event and its contents deleted.",
   "quiz-deleted": "Quiz and its rounds deleted.",
   "round-deleted": "Round and its questions deleted.",
+  "round-replayed": "Replay created as an unopened draft with no timer. Open it when you're ready.",
   "points-added": "Event bonus points added.",
 };
 
